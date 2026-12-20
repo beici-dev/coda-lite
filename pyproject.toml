@@ -11,6 +11,11 @@ license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "beici-dev" }]
 dependencies = ["numpy>=1.24"]
+keywords = ["compositional data", "geochemistry", "log-ratio", "Aitchison"]
+
+[project.urls]
+Repository = "https://github.com/beici-dev/coda-lite"
+Documentation = "https://github.com/beici-dev/coda-lite#readme"
 
 [tool.setuptools.packages.find]
 where = ["src"]
