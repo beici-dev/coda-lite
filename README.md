@@ -1,5 +1,7 @@
 # coda
 
+[![CI](https://github.com/beici-dev/coda-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/beici-dev/coda-lite/actions/workflows/ci.yml)
+
 > 成分数据分析（CoDA）最小实现。
 
 地球化学数据几乎都是成分数据：总和固定，只有相对信息。直接对原始比例做统计会引入虚假相关（闭合效应）。这个库提供常用的变换与距离：
