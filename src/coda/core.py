@@ -10,9 +10,18 @@ from __future__ import annotations
 import numpy as np
 
 
+def _vector(x, name: str = "成分") -> np.ndarray:
+    x = np.asarray(x, float)
+    if x.ndim != 1 or len(x) < 2:
+        raise ValueError(f"{name}必须是一维且至少 2 个元素")
+    if not np.all(np.isfinite(x)):
+        raise ValueError(f"{name}含 NaN 或无穷值")
+    return x
+
+
 def closure(x) -> np.ndarray:
     """把向量闭合到总和为 1。"""
-    x = np.asarray(x, float)
+    x = _vector(x)
     if (x < 0).any():
         raise ValueError("成分不能为负")
     total = x.sum()
@@ -26,10 +35,9 @@ def multiplicative_replacement(x, delta: float = 1e-6) -> np.ndarray:
 
     delta 应当来自检出限，而不是随手取值。
     """
-    x = np.asarray(x, float)
-    if delta <= 0:
-        raise ValueError("delta 必须为正")
-    n = len(x)
+    x = _vector(x)
+    if not (np.isfinite(delta) and delta > 0):
+        raise ValueError("delta 必须为正的有限数")
     zero = x <= 0
     if not zero.any():
         return closure(x)
@@ -59,21 +67,27 @@ def clr(x) -> np.ndarray:
 
 
 def clr_inv(z) -> np.ndarray:
-    z = np.asarray(z, float)
+    z = _vector(z, "clr 坐标")
     return closure(np.exp(z - z.max()))
+
+
+def _check_ref(ref: int, n: int) -> int:
+    if not isinstance(ref, (int, np.integer)) or not (-n <= ref < n):
+        raise ValueError(f"ref 必须在 [{-n}, {n - 1}] 内")
+    return ref % n
 
 
 def alr(x, ref: int = -1) -> np.ndarray:
     """加性对数比：log(x_i / x_ref)。"""
     x = _positive_closed(x)
-    ref = ref % len(x)
+    ref = _check_ref(ref, len(x))
     return np.log(x / x[ref])[[i for i in range(len(x)) if i != ref]]
 
 
 def alr_inv(z, ref: int = -1) -> np.ndarray:
-    z = np.asarray(z, float)
+    z = _vector(z, "alr 坐标")
     n = len(z) + 1
-    ref %= n
+    ref = _check_ref(ref, n)
     out = np.zeros(n)
     out[[i for i in range(n) if i != ref]] = np.exp(z)
     out[ref] = 1.0
@@ -85,6 +99,8 @@ def ilr(x) -> np.ndarray:
     x = _positive_closed(x)
     logs = np.log(x)
     d = len(x)
+    if d < 2:
+        raise ValueError("ilr 至少需要 2 个成分")
     out = np.empty(d - 1)
     for i in range(d - 1):
         k = d - i - 1
@@ -93,10 +109,8 @@ def ilr(x) -> np.ndarray:
 
 
 def ilr_inv(z) -> np.ndarray:
-    z = np.asarray(z, float)
+    z = _vector(z, "ilr 坐标")
     d = len(z) + 1
-    if d < 2:
-        raise ValueError("ilr 至少需要 2 个成分")
     # 绝对水平任意（成分只有相对信息）：固定最后一个 log 值为 0，向前递推。
     logs = np.zeros(d)
     for i in range(d - 2, -1, -1):
@@ -114,8 +128,10 @@ def aitchison_distance(x, y) -> float:
 def variation_matrix(x) -> np.ndarray:
     """变差矩阵：元素 (i, j) 为 log(x_i/x_j) 的方差；输入为样本 x 成分的二维数组。"""
     X = np.asarray(x, float)
-    if X.ndim != 2:
-        raise ValueError("需要二维数组（样品 × 成分）")
+    if X.ndim != 2 or X.shape[0] < 2 or X.shape[1] < 2:
+        raise ValueError("需要二维数组（至少 2 个样品 × 2 个成分）")
+    if not np.all(np.isfinite(X)) or (X <= 0).any():
+        raise ValueError("变差矩阵需要正的有限成分；零请先用 multiplicative_replacement")
     logs = np.log(X)
     D = logs.shape[1]
     out = np.zeros((D, D))

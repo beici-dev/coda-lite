@@ -25,6 +25,12 @@ class ClosureTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             closure([0, 0])
 
+    def test_non_finite_raises(self):
+        with self.assertRaises(ValueError):
+            closure([1.0, float("nan")])
+        with self.assertRaises(ValueError):
+            closure([1.0])
+
 
 class TransformTest(unittest.TestCase):
     X = np.array([0.5, 0.3, 0.2])
@@ -50,6 +56,14 @@ class TransformTest(unittest.TestCase):
     def test_requires_positive(self):
         with self.assertRaises(ValueError):
             clr([1.0, 0.0])
+
+    def test_ref_out_of_range_raises(self):
+        with self.assertRaises(ValueError):
+            alr(self.X, ref=7)
+        with self.assertRaises(ValueError):
+            alr_inv([0.1, 0.2], ref=9)
+        with self.assertRaises(ValueError):
+            ilr([0.5])
 
 
 class DistanceTest(unittest.TestCase):
@@ -86,6 +100,10 @@ class VariationTest(unittest.TestCase):
         self.assertEqual(V.shape, (4, 4))
         np.testing.assert_allclose(V, V.T)
         np.testing.assert_allclose(np.diag(V), 0, atol=1e-12)
+
+    def test_zeros_raise(self):
+        with self.assertRaises(ValueError):
+            variation_matrix([[1.0, 0.0], [2.0, 3.0]])
 
 
 if __name__ == "__main__":
